@@ -30,25 +30,11 @@ button{background:#000a;color:#fff;border:1px solid #fff5;border-radius:8px;padd
 #mplist{white-space:pre;text-align:left;display:inline-block}
 button:disabled{opacity:0.4}
 #err{position:fixed;inset:auto 10px 40% 10px;color:#f88;text-align:center}
-#menu{display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:4}
-@media (max-width:760px),(max-height:500px){
-#menu{display:block}
-#bar{display:none;top:50px;width:min(66%,440px);z-index:4;background:#000d;border-radius:12px;padding:8px;max-height:calc(100% - 60px);overflow:auto}
-body.open #bar{display:flex}
-#perf{display:none}
-#tm{font-size:12px;padding:6px 8px}#pos{font-size:20px}
-#map{top:8px;right:8px;width:100px;height:100px}
-#spd{bottom:8px;padding:4px 8px;font-size:11px}#spd b{font-size:24px}
-.c{bottom:10px}
-#steer{left:10px;width:32vw;height:100px}
-#gas{right:10px;width:80px;height:140px}#brk{right:100px;width:80px;height:100px}
-}
-@media (orientation:portrait) and (max-width:600px){#spd{bottom:165px}#steer{width:40vw}}
 </style></head><body>
 <div id="tm" class="p"><div id="pos"></div>Tur <span id="lap">1</span> · <span id="cur">0.000</span><br>En iyi <span id="best">—</span><div id="sec">S1 — · S2 — · S3 —</div><div id="gap"></div></div>
 <canvas id="map"></canvas><div id="lights"></div><div id="res" class="p"><div id="rows"></div><button id="again">Yeniden başlat</button></div>
 <div id="perf" class="p">yükleniyor…</div>
-<button id="menu">☰ Ayarlar</button><div id="bar"><button id="bq"></button><button id="babs"></button><button id="bmode"></button><button id="blaps"></button><button id="bdiff"></button><button id="btilt"></button><button id="bcap"></button><button id="bcl"></button><button id="bsh"></button><button id="bsnd"></button><button id="bmp">Çok oyunculu</button><button id="brst">Piste dön</button></div>
+<div id="bar"><button id="bq"></button><button id="babs"></button><button id="bmode"></button><button id="blaps"></button><button id="bdiff"></button><button id="btilt"></button><button id="bcap"></button><button id="bcl"></button><button id="bsh"></button><button id="bsnd"></button><button id="bmp">Çok oyunculu</button><button id="brst">Piste dön</button></div>
 <div id="spd" class="p"><b id="kmh">0</b> km/sa · vites <span id="gear">1</span></div>
 <div id="steer" class="c">◀&emsp;&emsp;&emsp;&emsp;▶<div id="knob"></div></div>
 <div id="brk" class="c">FREN</div><div id="gas" class="c">GAZ</div>
@@ -123,8 +109,6 @@ const side=i=>new THREE.Vector3(T[i].z,0,-T[i].x);
 
 const Q={'Düşük':{scale:0.5,shadow:0,dens:0.35,steps:0,res:0.1},'Orta':{scale:0.65,shadow:1024,dens:0.65,steps:22,res:0.25},'Yüksek':{scale:0.9,shadow:2048,dens:1,steps:36,res:0.4}};
 let cfg={q:'Orta',abs:true,tc:true,cap:true,best:0,race:true,laps:3,diff:1,sound:true,clouds:true,bake:true};
-const TOUCH=matchMedia('(pointer:coarse)').matches, WEAK=(navigator.deviceMemory||8)<=4;
-if(WEAK)cfg.q='Düşük';
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('apex')||'{}'))}catch(e){}
 if(!Q[cfg.q])cfg.q='Orta';
 cfg.tc=true;
@@ -132,22 +116,9 @@ if(cfg.v!==6){cfg.cap=true;cfg.v=6} // denge kontrolü artık seçenek değil
 const DIFF=[['kolay',0.86],['orta',0.93],['zor',1.0]];
 if(!DIFF[cfg.diff])cfg.diff=1;
 const save=()=>{try{localStorage.setItem('apex',JSON.stringify(cfg))}catch(e){}};
-const lower=()=>{cfg.q=cfg.q==='Yüksek'?'Orta':'Düşük';save()};
-const mark=on=>{try{on?localStorage.setItem('apex-run','1'):localStorage.removeItem('apex-run')}catch(e){}};
-try{if(localStorage.getItem('apex-run'))lower()}catch(e){}
-mark(!document.hidden);
-addEventListener('pagehide',()=>mark(false));addEventListener('pageshow',()=>mark(!document.hidden));
-addEventListener('visibilitychange',()=>mark(!document.hidden));
 
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 document.body.prepend(renderer.domElement);
-let lost=false;
-const reload=()=>{mark(false);location.reload()};
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;lower();
-  const box=$('err');box.textContent='Grafik bağlantısı koptu. Daha düşük kaliteyle devam etmek için buraya dokun.';box.onclick=reload;box.style.cursor='pointer';box.style.zIndex=9});
-renderer.domElement.addEventListener('webglcontextrestored',()=>{
-  let n=0;try{n=+sessionStorage.getItem('apex-reload')||0;sessionStorage.setItem('apex-reload',n+1)}catch(e){n=9}
-  if(n<2)reload()});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
@@ -383,7 +354,7 @@ dome.frustumCulled=false;dome.renderOrder=-20;scene.add(dome);renderer.setClearC
   fragmentShader:'uniform vec3 uSun; varying vec3 d; void main(){vec3 n=normalize(d); vec3 c=n.y>0.0?mix(vec3(0.75,0.82,0.9),vec3(0.16,0.34,0.72),pow(n.y,0.6)):mix(vec3(0.3,0.33,0.25),vec3(0.07,0.1,0.05),-n.y); c+=vec3(30.0,26.0,20.0)*pow(max(dot(n,uSun),0.0),600.0); gl_FragColor=vec4(c,1.0);}'})));
  scene.environment=pm.fromScene(env,0.02).texture}
 // sabit gölgeler ve köşe karartması: tek dokuya önceden çizilir
-const BK={x0:-120,z0:-270,size:720},bake=document.createElement('canvas');bake.width=bake.height=TOUCH||WEAK?1024:2048;
+const BK={x0:-120,z0:-270,size:720},bake=document.createElement('canvas');bake.width=bake.height=2048;
 const bakeTex=new THREE.CanvasTexture(bake);bakeTex.anisotropy=4;
 const bakePlane=new THREE.Mesh(new THREE.PlaneGeometry(BK.size,BK.size).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:bakeTex,color:0,transparent:true,opacity:0.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
 bakePlane.position.set(BK.x0+BK.size/2,0.012,BK.z0+BK.size/2);scene.add(bakePlane);
@@ -808,7 +779,7 @@ function tick(dt){
 }
 const fmt=t=>t?(t<60?t.toFixed(3):Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0')):'—';
 let sizeKey='';
-function resize(){const q=Q[cfg.q],dpr=Math.min(devicePixelRatio||1,2),key=[innerWidth,innerHeight,cfg.q].join();if(key===sizeKey)return;sizeKey=key;renderer.setPixelRatio(dpr*q.scale);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pMat.uniforms.uH.value=innerHeight*dpr*q.scale*0.9;cloudRT.setSize(Math.max(4,Math.round(innerWidth*dpr*q.scale*q.res)),Math.max(4,Math.round(innerHeight*dpr*q.scale*q.res)))}
+function resize(){const q=Q[cfg.q],key=[innerWidth,innerHeight,cfg.q].join();if(key===sizeKey)return;sizeKey=key;renderer.setPixelRatio(devicePixelRatio*q.scale);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pMat.uniforms.uH.value=innerHeight*devicePixelRatio*q.scale*0.9;cloudRT.setSize(Math.max(4,Math.round(innerWidth*devicePixelRatio*q.scale*q.res)),Math.max(4,Math.round(innerHeight*devicePixelRatio*q.scale*q.res)))}
 addEventListener('resize',resize);
 function apply(){const q=Q[cfg.q];resize();for(const[m,n]of dense)m.count=Math.floor(n*q.dens);
   skyU.uSteps.value=cfg.clouds?q.steps:0;bakePlane.visible=cfg.bake;if(cfg.bake)bakeShadows(q.dens);
@@ -824,9 +795,7 @@ $('bdiff').onclick=()=>{cfg.diff=(cfg.diff+1)%3;apply();restart()};
 $('again').onclick=()=>restart();
 $('bcl').onclick=()=>{cfg.clouds=!cfg.clouds;apply()};$('bsh').onclick=()=>{cfg.bake=!cfg.bake;apply()};
 $('bcap').onclick=()=>{cfg.cap=!cfg.cap;apply()};
-$('btilt').onclick=async()=>{const D=window.DeviceOrientationEvent;
-  if(!tiltMode&&D?.requestPermission){try{if(await D.requestPermission()!=='granted'){$('btilt').textContent='Eğme: izin verilmedi';return}}catch(e){$('btilt').textContent='Eğme: izin alınamadı';return}}
-  tiltMode=(tiltMode+1)%3;apply();if(tiltMode)setTimeout(()=>{if(!tiltSeen)$('btilt').textContent='Eğme: sensör verisi yok'},1500)};
+$('btilt').onclick=()=>{tiltMode=(tiltMode+1)%3;apply();if(tiltMode)setTimeout(()=>{if(!tiltSeen)$('btilt').textContent='Eğme: sensör verisi yok'},1500)};
 $('bsnd').onclick=()=>{cfg.sound=!cfg.sound;apply();if(snd)cfg.sound?snd.ac.resume():snd.ac.suspend();else audioStart()};
 $('brst').onclick=()=>{if(!go||finished)return;const s=prog;place(s,0);clean=false};
 // ---- çok oyunculu (PeerJS / WebRTC): oda sahibi ortada, herkes kendi aracını hesaplar ----
@@ -919,8 +888,7 @@ function netPose(a){ // gelen örnekler arasında 110 ms geriden yumuşatma
   const at_=performance.now()-110;while(b.length>2&&b[1].t<=at_)b.shift();
   const p=b[0],q=b[1]||b[0],k=q.t>p.t?clamp((at_-p.t)/(q.t-p.t),0,1):0,ext=clamp((at_-q.t)/1000,0,0.2);
   const L_=(i)=>p.d[i]+(q.d[i]-p.d[i])*k, dy=Math.atan2(Math.sin(q.d[2]-p.d[2]),Math.cos(q.d[2]-p.d[2]));
-  a.s=L_(0)+q.d[3]*(ext+0.12); // 0.12 sn: ağ gecikmesini kabaca telafi eder
-  a.lat=L_(1);a.v=L_(3);a.vl=L_(4);a.netSteer=L_(5);
+  a.s=L_(0)+q.d[3]*(ext+0.12); // 0.12 sn: ağ gecikmesini kabaca telafi edera.lat=L_(1);a.v=L_(3);a.vl=L_(4);a.netSteer=L_(5);
   a.prevPose=a.pose;a.pose=aiPose(TR,P,T,a);a.pose.yaw=p.d[2]+dy*k;if(!a.prevPose)a.prevPose=a.pose}
 let lastSend=0;
 function netFrame(now){
@@ -939,8 +907,6 @@ $('mplaps').onclick=()=>{cfg.laps=cfg.laps===3?5:cfg.laps===5?1:3;apply();lobbyV
 $('mpdiff').onclick=()=>{cfg.diff=(cfg.diff+1)%3;apply();lobbyView()};
 $('mpstart').onclick=()=>{if(net.role==='host')hostStart()};
 apply();restart();lobbyView();
-$('menu').onclick=()=>document.body.classList.toggle('open');
-$('bmp').addEventListener('click',()=>document.body.classList.remove('open'));
 
 const lr=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),SUN).normalize(),lu=new THREE.Vector3().crossVectors(SUN,lr),tmp=new THREE.Vector3();
 let worst=0,tickN=0;const fwd=new THREE.Vector3(),wantV=new THREE.Vector3();
@@ -948,14 +914,12 @@ const DT=1/120;let last=performance.now(),acc=0,next=0,frames=0,cpu=0,stamp=last
 function frame(now){
   requestAnimationFrame(frame);
   if(cfg.cap){if(now<next-3)return;next=Math.max(next+1000/60,now)}
-  if(lost){last=now;return}
   worst=Math.max(worst,now-last);
   const t0=performance.now(),el=Math.min((now-last)/1000,0.1);last=now;acc+=el;
   readPads();while(acc>=DT){tick(DT);acc-=DT}
   const k=acc/DT,x=prev.x+(S.x-prev.x)*k,z=prev.z+(S.z-prev.z)*k,yaw=prev.yaw+(S.yaw-prev.yaw)*k;
   car.position.set(x,0,z);car.rotation.y=yaw;
-  spinA+=clamp(S.vx*el/0.36,-0.5,0.5); // yüksek hızda ters dönüyormuş gibi görünmesin
-  for(const w of wheels){w.spin.rotation.x=spinA;if(w.front)w.steer.rotation.y=S.delta}
+  spinA+=clamp(S.vx*el/0.36,-0.5,0.5); // yüksek hızda ters dönüyormuş gibi görünmesinfor(const w of wheels){w.spin.rotation.x=spinA;if(w.front)w.steer.rotation.y=S.delta}
   const v=Math.abs(S.vx),f=fwd.set(Math.sin(yaw),0,Math.cos(yaw));
   const want=wantV.set(x,2.2,z).addScaledVector(f,-6.6);
   if(first){camPos.copy(want);first=false}else camPos.lerp(want,1-Math.exp(-14*el));
