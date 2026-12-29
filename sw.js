@@ -1,5 +1,5 @@
 // Çevrimiçiyken hep yeni sürümü alır; internet yoksa kayıtlı kopyayı açar.
-const CACHE='apex-v3',FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png','three.module.min.js','RoomEnvironment.js','BufferGeometryUtils.js','peerjs.min.js'];
+const CACHE='apex-v4',FILES=['./','index.html','manifest.json','icon-192.png','icon-512.png','three.module.min.js','RoomEnvironment.js','BufferGeometryUtils.js','peerjs.min.js'];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
