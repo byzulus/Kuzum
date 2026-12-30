@@ -1065,15 +1065,18 @@ async function showBoard(map){lbMap=map;const box=$('lbrows');$('lb').style.disp
   let fail;try{fail=await upload(map,JSON.parse(localStorage.getItem('apex-ghost-'+map)))}catch(e){}
   try{const rows=await sb(`best_laps?map=eq.${map}&select=id,player,name,time&order=time.asc&limit=20`);if(lbMap!==map)return;
     if(!rows.length){box.textContent='Henüz süre yok. İlk temiz turu sen at.';return}
-    const sm={};try{for(const q of await sb(`laps?id=in.(${rows.map(q=>Number(q.id))})&select=id,sectors`))sm[q.id]=q.sectors}catch(e){}
+    await loadHidden();const sm={};try{for(const q of await sb(`laps?id=in.(${rows.map(q=>Number(q.id))})&select=id,sectors`))sm[q.id]=q.sectors}catch(e){}
     if(lbMap!==map)return;box.replaceChildren(...rows.map((r,i)=>{const d=document.createElement('div'),n=document.createElement('span'),b=document.createElement('button');
-      n.textContent=`${i+1}. ${clean14(r.name)}${r.player===cfg.pid?' (sen)':''} · ${fmt(+r.time)}`;b.textContent='Hayaletiyle yarış';const sc=sm[r.id];if(Array.isArray(sc)){const m=document.createElement('small');m.style.display='block';m.textContent=sc.map((x,k)=>`S${k+1} ${(+x).toFixed(2)}`).join(' · ');n.append(m)}b.onclick=()=>raceGhost(map,r.id,b);d.append(n,b);return d}));
+      n.textContent=`${i+1}. ${shown(r)}${r.player===cfg.pid?' (sen)':''} · ${fmt(+r.time)}`;b.textContent='Hayaletiyle yarış';const sc=sm[r.id];if(Array.isArray(sc)){const m=document.createElement('small');m.style.display='block';m.textContent=sc.map((x,k)=>`S${k+1} ${(+x).toFixed(2)}`).join(' · ');n.append(m)}b.onclick=()=>raceGhost(map,r.id,b);d.append(n,b);return d}));
     if(fail)box.prepend('En iyi süren gönderilemedi (hata '+fail+').')}
   catch(e){if(lbMap===map)box.textContent='Tabloya ulaşılamadı. İnterneti ve Supabase kurulumunu kontrol et.'}}
+let gizli=new Set();
+const loadHidden=async()=>{try{gizli=new Set((await sb('gizli?select=player')).map(q=>String(q.player)))}catch(e){}};
+const shown=q=>gizli.has(String(q.player))?'Gizli oyuncu':clean14(q.name);
 async function raceGhost(map,id,btn){if(net.role){btn.textContent='Önce odadan çık';return}btn.disabled=true;
-  try{const[r]=await sb(`laps?id=eq.${Number(id)}&select=name,time,ghost`);const d=r.ghost;
+  try{const[r]=await sb(`laps?id=eq.${Number(id)}&select=player,name,time,ghost`);const d=r.ghost;
     if(!Array.isArray(d)||d.length<2||!d.every(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite)))throw 0;
-    rival={map,t:+r.time,d,name:clean14(r.name)};cfg.map=map;cfg.race=false;cfg.ghost=true;apply();$('lb').style.display='none';showHome(false);audioStart();restart()}
+    rival={map,t:+r.time,d,name:shown(r)};cfg.map=map;cfg.race=false;cfg.ghost=true;apply();$('lb').style.display='none';showHome(false);audioStart();restart()}
   catch(e){btn.textContent='Alınamadı';btn.disabled=false}}
 $('hlb').onclick=()=>{$('mp').style.display='none';$('lbname').value=cfg.nick||'';showBoard(mapId())};
 $('lbx').onclick=()=>$('lb').style.display='none';
